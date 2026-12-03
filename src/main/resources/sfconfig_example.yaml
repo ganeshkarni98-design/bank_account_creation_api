@@ -1,0 +1,19 @@
+http:
+  port: "8081"
+
+db:
+  sfc:
+    accountname: "YOUR_SNOWFLAKE_ACCOUNT"
+    warehouse: "COMPUTE_WH"
+    database: "YOUR_DATABASE_NAME"
+    schema: "YOUR_SCHEMA_NAME"
+    user: "YOUR_SNOWFLAKE_USERNAME"
+    password: "YOUR_SNOWFLAKE_PASSWORD"
+    role: "ACCOUNTADMIN"
+
+email:
+  config:
+    host: "smtp.gmail.com"
+    port: "587"
+    user: "YOUR_EMAIL@gmail.com"
+    password: "YOUR_GMAIL_APP_PASSWORD"
