@@ -1,0 +1,9 @@
+%dw 2.0
+
+type auto_3ffc53c5_4670_4938_baf0_23f3cc861558_Output_Payload = {|
+  affectedRows?: Number, 
+  generatedKeys?: { _?: Number }
+|} {"typeId": "com.mulesoft.connector.snowflake.api.params.SnowflakeStatementResult",
+"class": "com.mulesoft.connector.snowflake.api.params.SnowflakeStatementResult",
+"typeAlias": "SnowflakeStatementResult"}
+

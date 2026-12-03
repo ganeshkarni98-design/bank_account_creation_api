@@ -1,0 +1,227 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns:email="http://www.mulesoft.org/schema/mule/email" xmlns:snowflake="http://www.mulesoft.org/schema/mule/snowflake" xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:apikit="http://www.mulesoft.org/schema/mule/mule-apikit" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd http://www.mulesoft.org/schema/mule/mule-apikit http://www.mulesoft.org/schema/mule/mule-apikit/current/mule-apikit.xsd http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd 
+http://www.mulesoft.org/schema/mule/snowflake http://www.mulesoft.org/schema/mule/snowflake/current/mule-snowflake.xsd
+http://www.mulesoft.org/schema/mule/email http://www.mulesoft.org/schema/mule/email/current/mule-email.xsd">
+    <http:listener-config name="gktech-bank-customer-account-creation-httpListenerConfig">
+        <http:listener-connection host="0.0.0.0" port="${http.port}" />
+    </http:listener-config>
+    <apikit:config name="gktech-bank-customer-account-creation-config" api="gktech-bank-customer-account-creation.raml" outboundHeadersMapName="outboundHeaders" httpStatusVarName="httpStatus" />
+    <snowflake:snowflake-config name="Snowflake_Config" doc:name="Snowflake Config" doc:id="adbee325-5365-44d6-8bca-8f8963b10fae" >
+		<snowflake:snowflake-connection accountName="${db.sfc.accountname}" warehouse="${db.sfc.warehouse}" database="${db.sfc.database}" schema="${db.sfc.schema}" user="${db.sfc.user}" password="${db.sfc.password}" role="${db.sfc.role}" />
+	</snowflake:snowflake-config>
+	<configuration-properties doc:name="Configuration properties" doc:id="6062f415-42cc-4ef9-ab00-bb248ac0f3d3" file="sfconfig_dev.yaml" />
+	<email:smtp-config name="Email_SMTP" doc:name="Email SMTP" doc:id="a4856c24-6260-4de7-b4cf-4aec50a7cb2f" >
+		<email:smtp-connection host="${email.config.host}" port="${email.config.port}" user="${email.config.user}" password="${email.config.password}">
+			<pooling-profile />
+			<email:properties >
+				<email:property key="mail.smtp.starttls.enable" value="true" />
+			</email:properties>
+		</email:smtp-connection>
+	</email:smtp-config>
+	<flow name="gktech-bank-customer-account-creation-main">
+        <http:listener config-ref="gktech-bank-customer-account-creation-httpListenerConfig" path="/api/*">
+            <http:response statusCode="#[vars.httpStatus default 200]">
+                <http:headers><![CDATA[#[vars.outboundHeaders default {}]]]></http:headers>
+            </http:response>
+            <http:error-response statusCode="#[vars.httpStatus default 500]">
+                <http:body><![CDATA[#[payload]]]></http:body>
+                <http:headers><![CDATA[#[vars.outboundHeaders default {}]]]></http:headers>
+            </http:error-response>
+        </http:listener>
+        <apikit:router config-ref="gktech-bank-customer-account-creation-config" />
+        <error-handler>
+            <on-error-propagate type="APIKIT:BAD_REQUEST">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Bad request"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">400</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+            <on-error-propagate type="APIKIT:NOT_FOUND">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Resource not found"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">404</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+            <on-error-propagate type="APIKIT:METHOD_NOT_ALLOWED">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Method not allowed"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">405</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+            <on-error-propagate type="APIKIT:NOT_ACCEPTABLE">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Not acceptable"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">406</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+            <on-error-propagate type="APIKIT:UNSUPPORTED_MEDIA_TYPE">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Unsupported media type"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">415</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+            <on-error-propagate type="APIKIT:NOT_IMPLEMENTED">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Not Implemented"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">501</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+        </error-handler>
+    </flow>
+    <flow name="gktech-bank-customer-account-creation-console">
+        <http:listener config-ref="gktech-bank-customer-account-creation-httpListenerConfig" path="/console/*">
+            <http:response statusCode="#[vars.httpStatus default 200]">
+                <http:headers>#[vars.outboundHeaders default {}]</http:headers>
+            </http:response>
+            <http:error-response statusCode="#[vars.httpStatus default 500]">
+                <http:body>#[payload]</http:body>
+                <http:headers>#[vars.outboundHeaders default {}]</http:headers>
+            </http:error-response>
+        </http:listener>
+        <apikit:console config-ref="gktech-bank-customer-account-creation-config" />
+        <error-handler>
+            <on-error-propagate type="APIKIT:NOT_FOUND">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Resource not found"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">404</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+        </error-handler>
+    </flow>
+    <flow name="post:\createAccount:application\json:gktech-bank-customer-account-creation-config">
+        <logger level="INFO" doc:name="Logger" doc:id="1773b66d-c2c9-4296-b2b2-be6e1ded5f4d" message="###flow started###"/>
+		<set-variable value="#[attributes.queryParams.customerName]" doc:name="customerName" doc:id="697d7d7a-6dc3-4bb5-ab4f-b1bf82dcb601" variableName="customerName"/>
+		<set-variable value="#[attributes.queryParams.bank]" doc:name="bank" doc:id="7a66be12-31c1-49b0-b6bb-099fe1b5b9b3" variableName="bank"/>
+		<set-variable value="#[attributes.queryParams.types]" doc:name="accType" doc:id="8f6c8284-8c8e-4e0e-8558-3b001c1cecd8" variableName="Types"/>
+		<set-variable value="#[attributes.queryParams.branchName]" doc:name="branchName" doc:id="0e522649-2ea4-41a9-bd1d-09d08fcbf307" variableName="branchName"/>
+		<set-variable value="#[[payload]]" doc:name="inpPayload" doc:id="ab620a8f-5d65-46e4-91d2-714c4d5e44e1" variableName="inpPayload"/>
+		<set-variable value="#[payload.mailId]" doc:name="Set Variable" doc:id="498a6ef1-e6f9-4371-9142-f7f6c2ba84a9" variableName="customerEmail"/>
+		<set-variable value="#[payload.accountNum]" doc:name="acctNum" doc:id="e429bd22-fb19-489e-bcb2-d9242c869f4c" variableName="acctNum"/>
+		<snowflake:select doc:id="9b606d7b-f22c-48ca-8686-db2d6f9bcd67" config-ref="Snowflake_Config">
+			<snowflake:sql ><![CDATA[select custName,custAccNum from Bank_Transactions
+where custName = :custName and custAccNum= :custAccNum]]></snowflake:sql>
+			<snowflake:input-parameters ><![CDATA[#[{
+	custName: vars.customerName,
+	custAccNum: payload.accountNum
+}]]]></snowflake:input-parameters>
+		</snowflake:select>
+		<choice doc:name="Choice" doc:id="f3820f08-07ae-401c-8115-0a6b4281aa3c" >
+			<when expression="#[sizeOf(payload) &gt;=1]">
+				<ee:transform doc:name="Transform Message" doc:id="687eb4a3-dd38-4301-bda5-e3123fa19b2a" >
+					<ee:message >
+						<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+
+{	(payload map {
+		"message": "This account " ++ ($.CUSTACCNUM as String default "")++ " is Already existed"
+		}
+		)
+		
+}]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+			</when>
+			<otherwise >
+				<snowflake:insert doc:name="Insert" doc:id="54525cdd-6f92-4b50-a65a-a53b37e1ede0" config-ref="Snowflake_Config" >
+					<snowflake:sql ><![CDATA[insert into Bank_Transactions (custName, custAccNum, atmPin, bankName, accountType, ifscCode, branchName, totalBalance, transactionTimeStamp, accountStatus, wrongPin, mailId, phoneNumber)
+ values (:custName, :custAccNum, :atmPin, :bankName, :accountType, :ifscCode, :branchName, :totalBalance, :transactionTimeStamp, :accountStatus, :wrongPin, :mailId, :phoneNumber)]]></snowflake:sql>
+					<snowflake:input-parameters ><![CDATA[#[{
+	(vars.inpPayload map {
+	"custName": vars.customerName,
+	"custAccNum": $.accountNum,
+	"atmPin": $.atmPin,
+	"bankName": vars.bank,
+	"accountType": vars.Types,
+	"ifscCode": $.ifscCode,
+	"branchName": vars.branchName,
+	"totalBalance": $.depositAmount,
+	"transactionTimeStamp": now(),
+	"accountStatus":"Active",
+	"wrongPin":0,
+	"mailId": $.mailId,
+	"phoneNumber": $.contact
+	}
+	
+	)
+}]]]></snowflake:input-parameters>
+				</snowflake:insert>
+				<flow-ref doc:name="Flow Reference" doc:id="a034093e-dedb-41d1-8e81-8bdb3513a845" name="gktech-bank-customer-account-email_flow"/>
+				<ee:transform doc:name="Transform Message">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{ (vars.inpPayload map
+  status: "Account Created Successfully with Account Number -" ++ $.accountNum)
+} ]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+			</otherwise>
+		</choice>
+    </flow>
+	<flow name="gktech-bank-customer-account-email_flow" doc:id="e2aefc62-6968-4a72-87b7-2ff6d5cf3711" >
+		<logger level="INFO" doc:name="Logger" doc:id="8fdb36cf-603e-4851-85e2-2f9c1812326a" message="----Email_flow_started-----"/>
+		<email:send doc:name="Send" doc:id="5a89854b-6d95-443c-862b-cc11185a4de3" config-ref="Email_SMTP" fromAddress="${email.config.user}" subject='#["Congratulations ! Account created in - "++ vars.bank as String default " "]'>
+			<email:to-addresses >
+				<email:to-address value="#[vars.customerEmail]" />
+			</email:to-addresses>
+			<email:body contentType="text/plain" contentTransferEncoding="7BIT">
+				<email:content ><![CDATA[#[output text/plain
+---
+"Congratulations ! Your account is created Successfully with Account Number " ++ vars.acctNum as String default "" ++ " with " ++ vars.bank as String default " " ++ " Bank."]]]></email:content>
+	</email:body>
+</email:send>
+		
+		<logger level="INFO" doc:name="Logger" doc:id="9df1e813-c382-4cb7-b40e-fdd5a7538ffb" message="----Email_flow_end-----"/>
+	</flow>
+</mule>

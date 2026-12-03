@@ -1,0 +1,19 @@
+http:
+  port: "8081"
+
+db:
+  sfc:
+    accountname: "KNJNQKG-PK10603"
+    warehouse: "COMPUTE_WH"
+    database: "GKTECH"
+    schema: "BFS"
+    user: "GKTECH"
+    password: "Gani@3366993696"
+    role: "ACCOUNTADMIN"
+    
+email:
+  config:
+    host: "smtp.gmail.com"
+    port: "587"
+    user: "ganeshkarni99@gmail.com"
+    password: "brdhqoherhsgltxk"
